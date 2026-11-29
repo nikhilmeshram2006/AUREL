@@ -1,6 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { art, searchAll } from '../api';
-import { stripScriptChars } from '../utils/studioCore';
+import { matchesSearchQuery, stripScriptChars } from '../utils/studioCore';
 import { useCatalog, usePlayer, usePlayerActions, usePlayerTime, useRouter, useSiteConfig } from '../store';
 import { Close, Lyrics, Next, Pause, Play, Search } from './Icons';
 
@@ -38,12 +38,12 @@ export function TopBar({ onOpenMobileMenu }) {
   const allArtists = useMemo(() => Object.values(catalog.artists), [catalog]);
 
   const localSongs = useMemo(() => {
-    const t = deferredQ.trim().toLowerCase();
+    const t = deferredQ.trim();
     if (!t) return [];
     const out = [];
     for (let i = 0; i < allSongs.length; i++) {
       const s = allSongs[i];
-      if ((s._q || `${s.title} ${s.artist} ${s.genre}`.toLowerCase()).includes(t)) {
+      if (matchesSearchQuery(s._q || `${s.title} ${s.artist} ${s.album} ${s.genre}`, t)) {
         out.push(s);
         if (out.length >= 6) break;
       }
@@ -52,12 +52,12 @@ export function TopBar({ onOpenMobileMenu }) {
   }, [deferredQ, allSongs]);
 
   const localArtists = useMemo(() => {
-    const t = deferredQ.trim().toLowerCase();
+    const t = deferredQ.trim();
     if (!t) return [];
     const out = [];
     for (let i = 0; i < allArtists.length; i++) {
       const a = allArtists[i];
-      if ((a._q || a.name.toLowerCase()).includes(t)) {
+      if (matchesSearchQuery(a._q || a.name, t)) {
         out.push(a);
         if (out.length >= 5) break;
       }

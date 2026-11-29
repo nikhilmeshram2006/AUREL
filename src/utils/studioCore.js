@@ -96,6 +96,24 @@ export function sanitizeText(val, maxLen = 200) {
   return stripScriptChars(val, maxLen).trim();
 }
 
+export function normSearch(val) {
+  return String(val || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/['’]/g, '')
+    .trim();
+}
+
+export function matchesSearchQuery(haystack, query) {
+  const q = normSearch(query);
+  if (!q) return false;
+  const h = normSearch(haystack);
+  if (h.includes(q)) return true;
+  const tokens = q.split(/\s+/).filter((w) => w && w !== 'by');
+  return tokens.length > 0 && tokens.every((tok) => h.includes(tok));
+}
+
 export function isSafeColor(val) {
   return /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(String(val || '').trim());
 }

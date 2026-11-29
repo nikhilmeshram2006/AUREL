@@ -7,7 +7,7 @@ import {
 } from '../components/Icons';
 import { ArtistBubble, SongCard, SongRow } from '../components/Shared';
 import { fmt, useCatalog, useLibrary, usePlayerActions, useRouter } from '../store';
-import { stripScriptChars } from '../utils/studioCore';
+import { matchesSearchQuery, stripScriptChars } from '../utils/studioCore';
 
 // ================================================================== SEARCH / BROWSE
 export function SearchPage({ initialQuery = '' }) {
@@ -62,17 +62,17 @@ export function SearchPage({ initialQuery = '' }) {
   }, [catalog]);
 
   const localSongs = useMemo(() => {
-    const t = deferredQ.trim().toLowerCase().replace(/['’]/g, '');
+    const t = deferredQ.trim();
     if (!t) return [];
-    return allSongs.filter((s) => (s._q || `${s.title} ${s.artist} ${s.album} ${s.genre}`.toLowerCase()).includes(t));
+    return allSongs.filter((s) => matchesSearchQuery(s._q || `${s.title} ${s.artist} ${s.album} ${s.genre}`, t));
   }, [deferredQ, allSongs]);
 
   const localArtists = useMemo(() => {
-    const t = deferredQ.trim().toLowerCase().replace(/['’]/g, '');
+    const t = deferredQ.trim();
     if (!t) return [];
     const seen = new Set();
     return Object.values(catalog.artists).filter((a) => {
-      if (!(a._q || a.name.toLowerCase()).includes(t)) return false;
+      if (!matchesSearchQuery(a._q || a.name, t)) return false;
       const k = (a.name || '').trim().toLowerCase();
       if (seen.has(k)) return false;
       seen.add(k);
