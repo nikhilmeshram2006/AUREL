@@ -259,6 +259,22 @@ img { display: block; user-select: none; -webkit-user-drag: none; }
   grid-template-columns: repeat(auto-fill, minmax(162px, 1fr));
   gap: 18px; padding: 4px 0 12px;
 }
+.card-row.h-shelf {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 16px;
+  padding: 4px 0 14px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.card-row.h-shelf::-webkit-scrollbar { display: none; }
+.card-row.h-shelf .song-card {
+  flex: 0 0 158px;
+  scroll-snap-align: start;
+}
 .song-card { cursor: pointer; min-width: 0; contain: layout style; }
 .sc-art {
   position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden;
@@ -858,8 +874,10 @@ img { display: block; user-select: none; -webkit-user-drag: none; }
   padding: 6px 10px 6px 8px; border-radius: 999px;
   background: rgba(28, 30, 38, 0.72);
   border: 1px solid rgba(255, 255, 255, 0.14);
+  touch-action: pan-x;
   cursor: pointer; transition: transform .2s var(--ease), background .2s var(--ease);
 }
+.mini-player.dragging { transition: none !important; }
 .mini-player:hover { transform: translateY(-1px); background: rgba(36, 38, 48, 0.82); }
 .mp-progress {
   position: absolute; left: 0; bottom: 0; height: 2px;
@@ -1871,6 +1889,13 @@ img { display: block; user-select: none; -webkit-user-drag: none; }
   .page-header h1 { font-size: 28px; }
   .hero-strip { grid-template-columns: 1fr; }
   .card-row { grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 12px; }
+  .card-row.h-shelf {
+    display: flex;
+    gap: 12px;
+    margin: 0 -14px;
+    padding: 4px 14px 12px;
+  }
+  .card-row.h-shelf .song-card { flex: 0 0 136px; }
   .artist-row { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 12px; }
   .ab-img { width: 92px; height: 92px; }
   .QuickGrid { grid-template-columns: 1fr; }
@@ -1900,9 +1925,6 @@ img { display: block; user-select: none; -webkit-user-drag: none; }
     gap: 0;
     align-items: stretch;
   }
-  .np-overlay.panel-art .np-body {
-    justify-content: center;
-  }
   .np-right {
     order: 1;
     height: 0;
@@ -1923,10 +1945,15 @@ img { display: block; user-select: none; -webkit-user-drag: none; }
   }
   .np-left {
     order: 2;
-    gap: 14px;
-    justify-content: center;
+    gap: 10px;
+    justify-content: flex-end;
     height: auto;
     max-width: 390px;
+  }
+  .np-overlay.panel-art .np-left {
+    flex: 1;
+    gap: 14px;
+    justify-content: flex-end;
   }
   .np-overlay.panel-lyrics .np-left,
   .np-overlay.panel-queue .np-left {
@@ -1937,7 +1964,7 @@ img { display: block; user-select: none; -webkit-user-drag: none; }
     width: min(82vw, 41vh, 330px);
     height: min(82vw, 41vh, 330px);
     aspect-ratio: 1;
-    margin: 0 auto 6px;
+    margin: auto auto 10px;
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
     transform-origin: center bottom;

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { art } from '../api';
 import { ArtistBubble, SongCard, SongRow } from '../components/Shared';
-import { ChevronRight, Lyrics, Play, Shuffle } from '../components/Icons';
+import { ChevronRight, Play, Shuffle } from '../components/Icons';
 import FluidBackground from '../components/FluidBackground';
-import { useCatalog, useLibrary, usePlayerActions, useRouter, useSiteConfig } from '../store';
+import { useCatalog, useLibrary, usePlayerActions, useRouter } from '../store';
 import { useIsMobilePerf } from '../utils/perf';
+import { getRecommendedSongs, seededShuffle, SESSION_SEED } from '../utils/recommendations';
 import { isSafeColor } from '../utils/studioCore';
 
 function LazyHeroVideo({ src, poster }) {
@@ -58,7 +59,6 @@ export default function HomePage() {
   const player = usePlayerActions();
   const lib = useLibrary();
   const { navigate } = useRouter();
-  const siteConfig = useSiteConfig();
   const mobile = useIsMobilePerf();
   const [genre, setGenre] = useState('all');
 
@@ -76,7 +76,7 @@ export default function HomePage() {
       });
   }, [catalog]);
 
-  // Featured hero cards (pick songs with synced lyrics across genres)
+  // Featured hero cards (randomized fresh on every website/app launch)
   const heroes = useMemo(() => {
     const picks = [
       { match: 'Cruel Summer', tag: 'GLOBAL #1 · FULL SONG · ANIMATED COVER', headline: 'Pop Anthems in Motion' },
@@ -88,12 +88,13 @@ export default function HomePage() {
       { match: 'Bohemian Rhapsody', tag: 'ROCK LEGENDS · FULL LENGTH', headline: 'Timeless Rock Anthems' },
       { match: 'Tum Hi Ho', tag: 'BOLLYWOOD ROMANCE', headline: 'Arijit Singh Essentials' },
     ];
-    return picks
+    const resolved = picks
       .map((p) => {
         const s = allSongs.find((x) => x.title.toLowerCase().includes(p.match.toLowerCase()));
         return s ? { ...p, song: s } : null;
       })
       .filter(Boolean);
+    return seededShuffle(resolved, SESSION_SEED + 11);
   }, [allSongs]);
 
   const byGenreMap = useMemo(() => {
@@ -110,43 +111,27 @@ export default function HomePage() {
     [allSongs, byGenreMap, genre]
   );
 
-  const syncedSongs = useMemo(() => allSongs.filter((s) => s.lyrics === 'synced'), [allSongs]);
-  const topArtists = useMemo(() => allArtists.slice(0, mobile ? 12 : 18), [allArtists, mobile]);
+  const syncedSongs = useMemo(() => seededShuffle(allSongs.filter((s) => s.lyrics === 'synced'), SESSION_SEED + 23), [allSongs]);
+  const topArtists = useMemo(() => seededShuffle(allArtists.slice(0, 28), SESSION_SEED + 37).slice(0, mobile ? 14 : 18), [allArtists, mobile]);
   const quickSingAlong = useMemo(() => syncedSongs.slice(0, mobile ? 8 : 12), [syncedSongs, mobile]);
-  const recentSlice = useMemo(() => lib.recent.slice(0, mobile ? 8 : 10), [lib.recent, mobile]);
-  const shelfLimit = mobile ? 10 : 16;
+  const recentSlice = useMemo(() => lib.recent.slice(0, 14), [lib.recent]);
+  const recommended = useMemo(() => getRecommendedSongs(allSongs, lib, SESSION_SEED, 18), [allSongs, lib]);
+  const shelfLimit = mobile ? 16 : 20;
 
   const shelves = useMemo(
     () =>
-      SHELF_DEFS.map((shelf) => ({
+      SHELF_DEFS.map((shelf, idx) => ({
         ...shelf,
-        list: allSongs.filter((s) => s.genre === shelf.id || s.genre === shelf.extra),
+        list: seededShuffle(
+          allSongs.filter((s) => s.genre === shelf.id || s.genre === shelf.extra),
+          SESSION_SEED + (idx + 1) * 97
+        ),
       })).filter((s) => s.list.length > 0),
     [allSongs]
   );
 
   return (
     <div className="page home-page">
-      <header className="page-header">
-        <div className="ph-brand-row" onClick={() => navigate('/')} style={{ cursor: 'pointer' }} title="Go to Home">
-          <img className="ph-logo-img" src={siteConfig?.logoUrl || 'logo.png'} alt={siteConfig?.siteName || 'AUREL'} decoding="async" />
-          <div>
-            <div className="eyebrow">{siteConfig?.siteName || 'AUREL'}</div>
-            <h1>Home</h1>
-          </div>
-        </div>
-        <div className="header-actions">
-          <button
-            className="pill-btn"
-            onClick={() => {
-              player.playList(syncedSongs, 0, { shuffle: true });
-              player.setNowOpen(true);
-            }}
-          >
-            <Lyrics size={16} /> Sing-Along Shuffle
-          </button>
-        </div>
-      </header>
 
       {/* HERO SHOWCASE */}
       <section className="hero-strip">
@@ -237,6 +222,32 @@ export default function HomePage() {
         </section>
       )}
 
+      {/* PICKED FOR YOUR VIBE (history & mood recommendations) */}
+      {genre === 'all' && recommended.songs.length > 0 && (
+        <section className="sec">
+          <div className="sec-head">
+            <div>
+              <h2>Picked For Your Vibe</h2>
+              <p className="sec-sub">{recommended.subtitle}</p>
+            </div>
+            <button
+              className="sec-more"
+              onClick={() => {
+                player.playList(recommended.songs, 0, { shuffle: true });
+                player.setNowOpen(true);
+              }}
+            >
+              Shuffle <Shuffle size={14} />
+            </button>
+          </div>
+          <div className="card-row h-shelf">
+            {recommended.songs.map((s) => (
+              <SongCard key={s.id} song={s} list={recommended.songs} />
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* TOP ARTISTS (animated profiles) */}
       <section className="sec">
         <div className="sec-head">
@@ -282,7 +293,7 @@ export default function HomePage() {
           <div className="sec-head">
             <h2>Recently Played</h2>
           </div>
-          <div className="card-row">
+          <div className="card-row h-shelf">
             {recentSlice.map((s) => (
               <SongCard key={s.id} song={s} list={lib.recent} />
             ))}
@@ -302,7 +313,7 @@ export default function HomePage() {
               See All <ChevronRight size={16} />
             </button>
           </div>
-          <div className="card-row">
+          <div className="card-row h-shelf">
             {shelf.list.slice(0, shelfLimit).map((s) => (
               <SongCard key={s.id} song={s} list={shelf.list} />
             ))}

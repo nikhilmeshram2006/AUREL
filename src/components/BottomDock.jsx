@@ -203,11 +203,95 @@ function MiniPlayer() {
   const player = usePlayer();
   const { t, d } = usePlayerTime();
   const song = player.current;
+  const pillRef = useRef(null);
+  const dragRef = useRef({ active: false, startX: 0, startY: 0, startT: 0, dy: 0, dragging: false });
+  const justDraggedRef = useRef(false);
   if (!song) return null;
   const pct = d > 0 ? Math.min(100, (t / d) * 100) : 0;
 
+  const begin = (x, y) => {
+    dragRef.current = { active: true, startX: x, startY: y, startT: performance.now(), dy: 0, dragging: false };
+  };
+
+  const move = (x, y) => {
+    const st = dragRef.current;
+    if (!st.active) return;
+    const dx = x - st.startX;
+    const dy = y - st.startY;
+    if (!st.dragging) {
+      if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy)) {
+        st.active = false;
+        return;
+      }
+      if (dy < -6 && Math.abs(dy) > Math.abs(dx) * 1.1) {
+        st.dragging = true;
+        pillRef.current?.classList.add('dragging');
+      }
+    }
+    if (st.dragging) {
+      const clamped = Math.max(-56, Math.min(0, dy));
+      st.dy = clamped;
+      if (pillRef.current) {
+        pillRef.current.style.transform = `translate3d(0, ${clamped}px, 0)`;
+      }
+    }
+  };
+
+  const end = () => {
+    const st = dragRef.current;
+    if (!st.active) return;
+    const wasDragging = st.dragging;
+    const upDist = -st.dy;
+    const dt = Math.max(1, performance.now() - st.startT);
+    const vel = upDist / dt;
+    st.active = false;
+    st.dragging = false;
+    st.dy = 0;
+    if (pillRef.current) {
+      pillRef.current.classList.remove('dragging');
+      pillRef.current.style.transform = '';
+    }
+    if (wasDragging) {
+      justDraggedRef.current = true;
+      setTimeout(() => {
+        justDraggedRef.current = false;
+      }, 260);
+      if (upDist >= 34 || (upDist >= 18 && vel >= 0.35)) {
+        player.setNowOpen(true);
+      }
+    }
+  };
+
   return (
-    <div className="mini-player glass" onClick={() => player.setNowOpen(true)}>
+    <div
+      ref={pillRef}
+      className="mini-player glass"
+      onClick={() => {
+        if (!justDraggedRef.current) player.setNowOpen(true);
+      }}
+      onTouchStart={(e) => {
+        if (e.touches.length !== 1 || e.target?.closest?.('.mp-btns')) return;
+        begin(e.touches[0].clientX, e.touches[0].clientY);
+      }}
+      onTouchMove={(e) => {
+        if (!dragRef.current.active || e.touches.length !== 1) return;
+        move(e.touches[0].clientX, e.touches[0].clientY);
+      }}
+      onTouchEnd={end}
+      onTouchCancel={end}
+      onMouseDown={(e) => {
+        if (e.button !== 0 || e.target?.closest?.('.mp-btns')) return;
+        begin(e.clientX, e.clientY);
+        const onMove = (ev) => move(ev.clientX, ev.clientY);
+        const onUp = () => {
+          end();
+          window.removeEventListener('mousemove', onMove);
+          window.removeEventListener('mouseup', onUp);
+        };
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('mouseup', onUp);
+      }}
+    >
       <div className="mp-progress" style={{ width: `${pct}%` }} />
       <img className="mp-art" src={art(song.art, 160)} alt="" decoding="async" />
       <div className="mp-meta">
