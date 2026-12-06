@@ -1964,7 +1964,7 @@ img { display: block; user-select: none; -webkit-user-drag: none; }
     width: min(82vw, 41vh, 330px);
     height: min(82vw, 41vh, 330px);
     aspect-ratio: 1;
-    margin: auto auto 10px;
+    margin: auto auto 48px;
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
     transform-origin: center bottom;
