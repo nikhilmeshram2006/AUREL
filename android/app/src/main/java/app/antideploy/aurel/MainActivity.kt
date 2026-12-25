@@ -23,6 +23,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
@@ -38,6 +39,7 @@ class MainActivity : AppCompatActivity(), AurelPlaybackService.Listener {
 
     private lateinit var webView: WebView
     private lateinit var offlineOverlay: LinearLayout
+    private lateinit var splashOverlay: FrameLayout
     private var playbackService: AurelPlaybackService? = null
     private var serviceBound = false
     @Volatile
@@ -104,6 +106,13 @@ class MainActivity : AppCompatActivity(), AurelPlaybackService.Listener {
                 override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
                     offlineOverlay.visibility = View.GONE
+                    if (::splashOverlay.isInitialized && splashOverlay.visibility == View.VISIBLE) {
+                        splashOverlay.animate()
+                            .alpha(0f)
+                            .setDuration(220L)
+                            .withEndAction { splashOverlay.visibility = View.GONE }
+                            .start()
+                    }
                     onDevicesChanged()
                 }
 
@@ -136,11 +145,24 @@ class MainActivity : AppCompatActivity(), AurelPlaybackService.Listener {
         }
 
         offlineOverlay = buildOfflineView()
+        splashOverlay = FrameLayout(this).apply {
+            setBackgroundColor(Color.parseColor("#070709"))
+            val logo = ImageView(context).apply {
+                setImageResource(R.mipmap.ic_launcher)
+                val sizePx = (104 * resources.displayMetrics.density).toInt()
+                layoutParams = FrameLayout.LayoutParams(sizePx, sizePx, Gravity.CENTER)
+            }
+            addView(logo)
+        }
         root.addView(webView, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,
             FrameLayout.LayoutParams.MATCH_PARENT
         ))
         root.addView(offlineOverlay, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        root.addView(splashOverlay, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,
             FrameLayout.LayoutParams.MATCH_PARENT
         ))

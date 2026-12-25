@@ -336,7 +336,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const t = setTimeout(() => setIntroDone(true), 1000);
+    const t = setTimeout(() => setIntroDone(true), 650);
     Promise.all([
       fetch('data/catalog.json').then((r) => r.json()),
       fetch('data/site-config.json')
