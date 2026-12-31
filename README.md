@@ -22,7 +22,7 @@
 
 - **Frosted Liquid-Aura Player UI** — Switchable dual-mode artwork stage (**Liquid Aura rings** ↔ **Rounded Square cover**), frosted glass track info pill, chunky capsule scrubber with inline elapsed/remaining timestamps, and circular frosted glass transport controls.
 - **Audio** — **337 full-length tracks** (including 44 bundled local AAC `.m4a` tracks and 320 kbps AAC streams) with MediaSession API support and keyboard shortcuts.
-- **Word-Synced Lyrics** — **236 synced-lyric tracks** featuring luminous word-by-word and per-letter fill, syllable weighting across Latin, CJK, Hangul, and Devanagari scripts, and click-to-seek lines.
+- **Word-Synced Lyrics** — **240 synced-lyric tracks** featuring luminous word-by-word and per-letter fill, syllable weighting across Latin, CJK, Hangul, and Devanagari scripts, and click-to-seek lines.
 - **4K Artist Profiles & Visuals** — Canvas fluid mesh backgrounds sampled from cover art, **27 looping motion album covers**, and full-bleed artist profiles across **151 curated artists** (**62** 4K/2K hero motion videos, **149** 4K artist photos, and **61** 2K transparent wordmark logos).
 - **Catalog** — **337 pre-indexed tracks** across 10 genres plus live catalog search.
 - **Library** — Local persistence for favorites, custom playlists, followed artists, and listening history.
